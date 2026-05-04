@@ -1,0 +1,259 @@
+* What do we want to do?
+
+    - We have 100 flowers (50 setosa, 50 versicolor).
+    - We want the perceptron to learn the difference between them using only 2 measurements (petal and sepal lengths).
+
+* What result do we want?
+    => Two things:
+            -> Result 1 : A graph showing errors dropping to zero .(to know that the perceptron is learning) , like this :
+
+                    mistakes
+                       3 |  \
+                       2 |   \
+                       1 |    \
+                       0 |     \__________
+                         1  2  3  4  5  ...
+                              iterations
+
+            -> Result 2 : A graph with a red line separating the 2 groups , which are : Versicolor (top) and Setosa (down) , like this :
+
+                        petal
+                        length
+                          ↑   x x x x <- versicolor
+                          |  ─────────── <- red line
+                          |   o o o o <-setosa
+                          →  sepal length
+
+
+                        This red line is what the perceptron learned. Any new flower above it = versicolor, below it = setosa.
+
+
+
+    * THE STEPS OF "perceptron.py" :
+
+    STEP 1 → LOAD THE CLEAN DATA from "load_data.py"
+
+    STEP 2 → Separate inputs (X) from Outputs (Y)       ===> ?
+
+    STEP 3 → CREATE THE "perceptron" and TRAIN IT.
+
+    STEP 4 → TRACK AND PLOT ERRORS PER ITERATIONS
+
+    STEP 5 → Draw the flowers on a graph                ===> ?
+
+    STEP 6 → DRAW TH RED DECISION LINE
+
+ * Now , let's explain the code Line by line then identify the steps and recognize them very well , then understand how the ready imported
+    "perceptron" is working (its activation function ? inputs? weights? outputs? ) , why my graph is not learning ? (no errors at all !!! )
+    then fix the information .
+
+
+ let's start Line by Line :
+
+
+    Now , ...
+
+ =>   X = np.array(data[:, [0, 2]])
+
+        -> np.array() => simply this function turns anything inside it into an array
+
+        -> data[:,[0,2]]
+                => means start from the first row to the last row but take only columns 0 and 2 which are sepal length
+                and petal length of each flower.
+
+                X = the inputs we feed into the perceptron.
+
+                We take only columns 0 and 2 (sepal length + petal length) from all 100 rows,
+
+                    so the result of this instruction (X = np.array(data[:, [0, 2]])) is : (100 rows and 2 columns(sepal length,petal length))
+
+                    X = [[5.1, 1.4],                                                ← flower 1
+                         [4.9, 1.4],                                                ← flower 2
+                         [4.7, 1.3],                                                ← flower 3
+                         ...
+                         [5.7, 4.1]]                                                ← flower 100
+
+
+ =>     Y = np.array(data[:, 4])
+
+            -> Y : are the correct answers (flower names if 0 => setosa || if 1-> Versicolor) , as we want the perceptron to predict then classify
+                the flowers base on their names and sepal and petal , so we give it the correct answers so he can learn .
+
+            -> data[:,4] : start from the first row to the last row but select only the last 4th column (0 or 1)
+
+            Column 4 contains 0s and 1s , then the result is : a 2D array of 0s from index 0 to 49 and 1s from index 50 to 149
+
+                    Y = [[0], [0], [0], ... [0], [1], [1], [1], ... [1]]
+                            ← 50 setosa →          ← 50 versicolor →
+
+
+=>      Y comes as a 2D array [[0],[0],[0],...,[1],[1],[1]].
+        The perceptron needs a simple 1D array [0, 0, 1]. "Flatten" removes the extra layer, so :
+
+                            BEFORE: [[0],[0],[1],[1]]
+                            AFTER:   [0,  0,  1,  1]
+
+
+=>  perceptron = Perceptron(max_iter=100, eta0=1, random_state=0)
+
+       - create a variable named "perceptron"
+       - create the perceptron by calling the function "Perceptron()"
+       - "max_iter=100" -> pass the data and try it 100 times
+       - "eta0=1" -> this sets the learning rate (speed) to 1 (1 is normal)
+       - "random_state=0" -> this ensures that the model will use the same random number generator for training
+
+     =>  all this config allows the model to train itself using the Gradient descent optimization algorithm.
+
+
+
+=> perceptron.fit(X, Y)
+
+        - this is the instruction that makes THE PERCEPTRON STARTS LEARNING.
+
+        - "fit" means TRAIN , here is a full explanation  :
+
+              => perceptron.fit(X, Y) :
+
+            The function perceptron.fit(X, Y) is used to train a linear binary classifier of a dataset.
+            It takes two parameters: Show the perceptron all flowers (X) and the correct answers (Y) (binary classification).
+
+            The function performs the following steps:
+
+                1- Computes the weighted sum of the input features and the bias term.
+                2- Applies the ACTIVATION FUNCTION (STEP FUNCTION) to convert the weighted sum into a binary class label.
+                3- Compares the predicted output with the actual class label.
+                4- Updates the weights and bias terms based on the error and the input values.
+                5- Repeats the process for all X and Y until a stable solution is reached.
+
+
+            The model is trained to find the weights and bias that correctly classify the training data, allowing it to make predictions on new data.
+            The fit method is essential for training the model and preparing it for use in making predictions.
+
+
+            => After this line — the perceptron has learned. The weights are set. The line is found.
+
+
+=> errors = []
+
+    - create an empty array to track errors , We'll fill it with the number of mistakes at each iteration.
+
+
+=> temp = Perceptron(max_iter=1, eta0=1, random_state=0, warm_start=True)
+
+    -> this is just a second temporary perceptron just for tracking errors iteration by iteration.
+
+        - "max_iter=1" -> means only 1 iteration per call
+        - "eta0=1" -> set the learning rate to 1 (normal rate)
+        - "random_state=0" -> ensure that the model will use the same random number generator for training
+        - "warm_start=True" -> don't reset weights, use the last ones
+
+
+
+       => Why a second perceptron?
+            -> Because the first one already finished training. This one lets us watch the learning happen and track the errors.
+
+
+
+ => explain the loop of the second perceptron training :
+
+    for i in range(10):
+    temp.fit(X, Y)
+    predictions = temp.predict(X)
+    mistakes = (predictions != Y).sum()
+    errors.append(mistakes)
+
+
+        - for i in range(10): -> # 10 iterations
+        - temp.fit(X, Y) -> # train once for every call
+        - predictions = temp.predict(X) -> Ask the perceptron: "what's your prediction for every flower right now?"
+
+            Returns an array like: [0, 0, 1, 0, 1, 1, ...]
+
+        - mistakes = (predictions != Y).sum() -> find the number of mistakes (a mistake happen when any value where predections are not like real Y)
+
+            -> Count wrong predictions , example :
+
+                    predictions: [0, 0, 1, 1, 0]
+                    real Y:      [0, 0, 0, 1, 1]
+                    wrong?       [T, T, F, T, F]  ← 2 mistakes
+                    .sum()     =  2
+
+
+        - errors.append(mistakes) -> Add mistake count to errors[].
+
+            example , After 10 iterations:
+                errors = [3, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+=> print(errors) -> will prints the found errors
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
